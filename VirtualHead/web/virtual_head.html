@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Will Cogley Robot Head α2.0 - Virtual 3D Digital Twin</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Top Header Bar */
+        .top-bar {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .title-group h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .title-group span {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Right Telemetry / Controls Sidebar */
+        .sidebar {
+            position: absolute;
+            top: 80px;
+            right: 16px;
+            bottom: 16px;
+            width: 380px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Saturation Warning Banner */
+        .saturation-banner {
+            display: none;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.72rem;
+            color: var(--accent-red);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        /* Preset Expression Buttons Grid */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .btn-preset {
+            padding: 6px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: #21262d;
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+        .btn-preset:hover {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+        }
+
+        /* Servo Telemetry Grid */
+        .servo-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 5px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .servo-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #161b22;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border-left: 3px solid var(--accent);
+            transition: border-color 0.1s ease;
+        }
+
+        .servo-row.clamped {
+            border-left-color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .servo-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            width: 45px;
+        }
+
+        .servo-bar-container {
+            flex: 1;
+            margin: 0 8px;
+            height: 6px;
+            background: #21262d;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .servo-bar {
+            height: 100%;
+            background: var(--accent);
+            width: 50%;
+            transition: width 0.05s linear;
+        }
+        .servo-bar.clamped {
+            background: var(--accent-red);
+        }
+
+        .servo-val {
+            width: 38px;
+            text-align: right;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Test Slider Rows */
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            margin-bottom: 7px;
+            font-size: 0.78rem;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .control-label span:last-child {
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-weight: 600;
+        }
+
+        /* Mechanical Linkage Info Box */
+        .linkage-info {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+        .linkage-info strong {
+            color: var(--text-primary);
+        }
+
+        /* Camera Views Bottom Toolbar */
+        .view-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 8px;
+            padding: 8px 12px;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 50;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            transition: opacity 0.4s ease;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--card-border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+
+    <!-- Import Map for Three.js ES Modules -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+
+    <div id="loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <div style="font-weight: 600; letter-spacing: 0.05em;">LOADING COGLEY 3D DIGITAL TWIN...</div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary);">Direct Kinematic CAD Mesh (4.78 MB Draco)</div>
+    </div>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header -->
+    <header class="top-bar glass-panel">
+        <div class="title-group">
+            <h1>Cogley Head α2.0 Virtual Twin</h1>
+            <span>| Authentic CAD Kinematic Rig</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div id="ws-status" class="status-pill status-offline">
+                <span class="status-dot"></span>
+                <span id="ws-status-text">DISCONNECTED</span>
+            </div>
+            <a href="mediapipe_sender.html" target="_blank" class="btn btn-secondary" style="text-decoration: none;">
+                📷 Open Webcam Sender
+            </a>
+        </div>
+    </header>
+
+    <!-- Right Sidebar Telemetry & Testing -->
+    <aside class="sidebar glass-panel">
+        <!-- Control Mode Switcher -->
+        <div class="sidebar-section">
+            <div class="section-title">Control Mode</div>
+            <div style="display: flex; gap: 6px;">
+                <button id="mode-stream" class="btn btn-primary" style="flex: 1;">Live Stream</button>
+                <button id="mode-manual" class="btn btn-secondary" style="flex: 1;">Manual Sliders</button>
+            </div>
+        </div>
+
+        <!-- Manual Sliders & Expression Presets (Visible in Manual mode) -->
+        <div id="manual-controls" class="sidebar-section" style="display: none;">
+            <div class="section-title">Expression Presets</div>
+            <div class="preset-grid">
+                <button id="pre-neutral" class="btn-preset">😐 Neutral</button>
+                <button id="pre-smile" class="btn-preset">😊 Big Smile</button>
+                <button id="pre-frown" class="btn-preset">☹️ Frown / Sad</button>
+                <button id="pre-angry" class="btn-preset">😡 Angry Scowl</button>
+                <button id="pre-surprise" class="btn-preset">😲 Surprised</button>
+                <button id="pre-sneer" class="btn-preset">😏 Sneer / Snarl</button>
+                <button id="pre-speech" class="btn-preset">🗣️ Speech (Ah)</button>
+                <button id="pre-tongue" class="btn-preset">👅 Tongue Out</button>
+            </div>
+
+            <div class="section-title" style="margin-top: 10px;">Physical Expression Controls</div>
+            <div class="control-row">
+                <div class="control-label"><span>Smile (CUL/CUR)</span><span id="val-smile">0%</span></div>
+                <input type="range" id="slider-smile" min="0" max="1" step="0.01" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Frown (CUL/CUR)</span><span id="val-frown">0%</span></div>
+                <input type="range" id="slider-frown" min="0" max="1" step="0.01" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Jaw Open (JL/JR)</span><span id="val-jaw">0%</span></div>
+                <input type="range" id="slider-jaw" min="0" max="1" step="0.01" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Corner Width (CLL/CLR)</span><span id="val-wide">0</span></div>
+                <input type="range" id="slider-wide" min="-1" max="1" step="0.02" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Upper Lip (LUL/LUR)</span><span id="val-lipup">0%</span></div>
+                <input type="range" id="slider-lipup" min="0" max="1" step="0.02" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Tongue Out (TON)</span><span id="val-tongue">0%</span></div>
+                <input type="range" id="slider-tongue" min="0" max="1" step="0.02" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Eye Blink (TL/TR/BL/BR)</span><span id="val-blink">0%</span></div>
+                <input type="range" id="slider-blink" min="0" max="1" step="0.01" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Gaze Yaw (LR)</span><span id="val-gazex">0</span></div>
+                <input type="range" id="slider-gazex" min="-1" max="1" step="0.02" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Gaze Pitch (UD)</span><span id="val-gazey">0</span></div>
+                <input type="range" id="slider-gazey" min="-1" max="1" step="0.02" value="0">
+            </div>
+            <div class="control-row">
+                <div class="control-label"><span>Brows (LO/LI/RI/RO)</span><span id="val-brows">0</span></div>
+                <input type="range" id="slider-brows" min="-1" max="1" step="0.02" value="0">
+            </div>
+        </div>
+
+        <!-- 22 Servo Telemetry -->
+        <div class="sidebar-section" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="section-title">
+                <span>Hardware Servo Channels (22)</span>
+                <span id="packet-counter" style="font-size: 0.65rem; color: var(--text-secondary);">0 pkt/s</span>
+            </div>
+            
+            <div id="saturation-banner" class="saturation-banner">
+                ⚠️ HARDWARE SATURATION: Actuators hitting physical limits!
+            </div>
+
+            <div id="servo-grid" class="servo-grid"></div>
+        </div>
+
+        <!-- Kinematic Constraints Reference -->
+        <div class="sidebar-section">
+            <div class="section-title">Mechanical DOFs vs ARKit 52</div>
+            <div class="linkage-info">
+                <div>• <strong>Jaw:</strong> 1-DOF hinge (max 24° sweep)</div>
+                <div>• <strong>Eyes:</strong> 2-DOF gimbal (Yaw ±28°, Pitch ±20°)</div>
+                <div>• <strong>Eyelids:</strong> 1-DOF concentric shells (32° sweep)</div>
+                <div>• <strong>Brows:</strong> 1-DOF slide track (throw ≤ 11 mm)</div>
+                <div>• <strong>Corners:</strong> 1-DOF bell-crank arc (R = 23 mm)</div>
+                <div style="margin-top: 4px; color: var(--text-secondary); font-size: 0.68rem;">
+                    * <em>Cheek puff, nasal flare, and lip roll have no physical actuators on this head.</em>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bottom Camera Views Bar -->
+    <div class="view-bar glass-panel">
+        <button id="cam-front" class="btn btn-secondary">Front</button>
+        <button id="cam-three-quarters" class="btn btn-secondary">3/4 View</button>
+        <button id="cam-profile" class="btn btn-secondary">Profile</button>
+        <button id="cam-mouth" class="btn btn-secondary">Mouth Close-Up</button>
+        <button id="cam-eyes" class="btn btn-secondary">Eyes Close-Up</button>
+        <button id="btn-wireframe" class="btn btn-secondary">Wireframe: Off</button>
+    </div>
+
+    <!-- Application Logic -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+        import { CogleyMapper, SERVO_CONFIG } from './js/mapper.js';
+        import { CogleyKinematics } from './js/kinematics.js';
+
+        // 1. Scene, Camera, Renderer
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c0e14);
+        scene.fog = new THREE.Fog(0x0c0e14, 1.2, 3.5);
+
+        // Head faces negative Z, camera is placed at -0.52 looking towards face
+        const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.01, 10);
+        camera.position.set(0.0, -0.02, -0.52);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0.0, -0.02, -0.05);
+        controls.maxDistance = 1.8;
+        controls.minDistance = 0.12;
+
+        // 2. Studio Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
+        keyLight.position.set(0.4, 0.6, -0.8);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+        fillLight.position.set(-0.6, 0.1, -0.6);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xf43f5e, 1.6);
+        rimLight.position.set(0.0, 0.5, 0.7);
+        scene.add(rimLight);
+
+        const gridHelper = new THREE.GridHelper(1.5, 30, 0x30363d, 0x161b22);
+        gridHelper.position.y = -0.16;
+        scene.add(gridHelper);
+
+        // 3. Setup Telemetry UI Rows
+        const servoGrid = document.getElementById('servo-grid');
+        const saturationBanner = document.getElementById('saturation-banner');
+        const servoRowElements = {};
+
+        for (const [key, cfg] of Object.entries(SERVO_CONFIG)) {
+            const row = document.createElement('div');
+            row.className = 'servo-row';
+            row.innerHTML = `
+                <span class="servo-name">${key}</span>
+                <div class="servo-bar-container">
+                    <div id="bar-${key}" class="servo-bar"></div>
+                </div>
+                <span id="val-${key}" class="servo-val">${cfg.neutral}°</span>
+            `;
+            servoGrid.appendChild(row);
+            servoRowElements[key] = {
+                row: row,
+                bar: row.querySelector(`#bar-${key}`),
+                val: row.querySelector(`#val-${key}`)
+            };
+        }
+
+        // 4. Load Cogley Model with Draco
+        const mapper = new CogleyMapper();
+        let kinematics = null;
+        let headModel = null;
+        let isWireframe = false;
+
+        const dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+
+        const gltfLoader = new GLTFLoader();
+        gltfLoader.setDRACOLoader(dracoLoader);
+
+        gltfLoader.load(
+            'assets/cogley_head.glb',
+            (gltf) => {
+                headModel = gltf.scene;
+                scene.add(headModel);
+
+                kinematics = new CogleyKinematics(headModel);
+                document.getElementById('loading').style.opacity = '0';
+                setTimeout(() => { document.getElementById('loading').style.display = 'none'; }, 400);
+
+                console.log("[Viewer] Successfully loaded Cogley Head GLB!");
+            },
+            undefined,
+            (error) => console.error("[Viewer] Error loading model:", error)
+        );
+
+        // 5. WebSocket Client
+        let ws = null;
+        let packetCount = 0;
+        let manualMode = false;
+        let currentServoTargets = { ...mapper.currentAngles };
+
+        function connectWebSocket() {
+            const wsStatus = document.getElementById('ws-status');
+            const wsStatusText = document.getElementById('ws-status-text');
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host || 'localhost:8080'}`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                wsStatus.className = 'status-pill status-online';
+                wsStatusText.textContent = 'STREAMING LIVE';
+            };
+
+            ws.onmessage = (event) => {
+                if (manualMode) return;
+                try {
+                    const data = JSON.parse(event.data);
+                    packetCount++;
+
+                    if (data.type === 'arkit52' && data.blendshapes) {
+                        currentServoTargets = mapper.mapARKitToServos(data.blendshapes);
+                    } else if (data.type === 'servos' && data.servos) {
+                        currentServoTargets = data.servos;
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => {
+                wsStatus.className = 'status-pill status-offline';
+                wsStatusText.textContent = 'DISCONNECTED';
+                setTimeout(connectWebSocket, 2000);
+            };
+
+            ws.onerror = () => ws.close();
+        }
+
+        connectWebSocket();
+
+        setInterval(() => {
+            document.getElementById('packet-counter').textContent = `${packetCount} pkt/s`;
+            packetCount = 0;
+        }, 1000);
+
+        // 6. Manual Mode Sliders & Presets
+        const modeStreamBtn = document.getElementById('mode-stream');
+        const modeManualBtn = document.getElementById('mode-manual');
+        const manualControls = document.getElementById('manual-controls');
+
+        modeStreamBtn.onclick = () => {
+            manualMode = false;
+            modeStreamBtn.className = 'btn btn-primary';
+            modeManualBtn.className = 'btn btn-secondary';
+            manualControls.style.display = 'none';
+        };
+
+        modeManualBtn.onclick = () => {
+            manualMode = true;
+            modeManualBtn.className = 'btn btn-primary';
+            modeStreamBtn.className = 'btn btn-secondary';
+            manualControls.style.display = 'block';
+            updateManualSliders();
+        };
+
+        function setSliders(values) {
+            for (const [id, val] of Object.entries(values)) {
+                const el = document.getElementById(`slider-${id}`);
+                if (el) el.value = val;
+            }
+            updateManualSliders();
+        }
+
+        // Preset button handlers
+        document.getElementById('pre-neutral').onclick = () => setSliders({
+            smile: 0, frown: 0, jaw: 0, wide: 0, lipup: 0, tongue: 0, blink: 0, gazex: 0, gazey: 0, brows: 0
+        });
+
+        document.getElementById('pre-smile').onclick = () => setSliders({
+            smile: 0.9, frown: 0, jaw: 0.15, wide: 0.4, lipup: 0.2, tongue: 0, blink: 0.1, gazex: 0, gazey: 0.1, brows: 0.2
+        });
+
+        document.getElementById('pre-frown').onclick = () => setSliders({
+            smile: 0, frown: 0.85, jaw: 0.05, wide: -0.2, lipup: 0, tongue: 0, blink: 0.15, gazex: 0, gazey: -0.2, brows: -0.5
+        });
+
+        document.getElementById('pre-angry').onclick = () => setSliders({
+            smile: 0, frown: 0.9, jaw: 0.1, wide: 0.1, lipup: 0.4, tongue: 0, blink: 0.25, gazex: 0, gazey: -0.1, brows: -0.9
+        });
+
+        document.getElementById('pre-surprise').onclick = () => setSliders({
+            smile: 0, frown: 0, jaw: 0.85, wide: -0.3, lipup: 0, tongue: 0, blink: 0, gazex: 0, gazey: 0.3, brows: 0.9
+        });
+
+        document.getElementById('pre-sneer').onclick = () => setSliders({
+            smile: 0.2, frown: 0.3, jaw: 0.1, wide: 0.1, lipup: 0.8, tongue: 0, blink: 0.2, gazex: 0.3, gazey: 0, brows: -0.3
+        });
+
+        document.getElementById('pre-speech').onclick = () => setSliders({
+            smile: 0.2, frown: 0, jaw: 0.65, wide: 0.2, lipup: 0.3, tongue: 0.1, blink: 0, gazex: 0, gazey: 0, brows: 0.1
+        });
+
+        document.getElementById('pre-tongue').onclick = () => setSliders({
+            smile: 0.1, frown: 0, jaw: 0.45, wide: 0, lipup: 0.2, tongue: 1.0, blink: 0, gazex: 0, gazey: 0, brows: 0.3
+        });
+
+        function updateManualSliders() {
+            if (!manualMode) return;
+            const smile = parseFloat(document.getElementById('slider-smile').value);
+            const frown = parseFloat(document.getElementById('slider-frown').value);
+            const jaw = parseFloat(document.getElementById('slider-jaw').value);
+            const wide = parseFloat(document.getElementById('slider-wide').value);
+            const lipup = parseFloat(document.getElementById('slider-lipup').value);
+            const tongue = parseFloat(document.getElementById('slider-tongue').value);
+            const blink = parseFloat(document.getElementById('slider-blink').value);
+            const gazeX = parseFloat(document.getElementById('slider-gazex').value);
+            const gazeY = parseFloat(document.getElementById('slider-gazey').value);
+            const brows = parseFloat(document.getElementById('slider-brows').value);
+
+            document.getElementById('val-smile').textContent = Math.round(smile * 100) + '%';
+            document.getElementById('val-frown').textContent = Math.round(frown * 100) + '%';
+            document.getElementById('val-jaw').textContent = Math.round(jaw * 100) + '%';
+            document.getElementById('val-wide').textContent = wide.toFixed(2);
+            document.getElementById('val-lipup').textContent = Math.round(lipup * 100) + '%';
+            document.getElementById('val-tongue').textContent = Math.round(tongue * 100) + '%';
+            document.getElementById('val-blink').textContent = Math.round(blink * 100) + '%';
+            document.getElementById('val-gazex').textContent = gazeX.toFixed(2);
+            document.getElementById('val-gazey').textContent = gazeY.toFixed(2);
+            document.getElementById('val-brows').textContent = brows.toFixed(2);
+
+            const manualARKit = {
+                mouthSmileLeft: smile,
+                mouthSmileRight: smile,
+                mouthFrownLeft: frown,
+                mouthFrownRight: frown,
+                jawOpen: jaw,
+                mouthStretchLeft: Math.max(0, wide),
+                mouthStretchRight: Math.max(0, wide),
+                mouthPucker: Math.max(0, -wide),
+                mouthUpperUpLeft: lipup,
+                mouthUpperUpRight: lipup,
+                tongueOut: tongue,
+                eyeBlinkLeft: blink,
+                eyeBlinkRight: blink,
+                eyeLookInLeft: Math.max(0, -gazeX),
+                eyeLookOutLeft: Math.max(0, gazeX),
+                eyeLookInRight: Math.max(0, gazeX),
+                eyeLookOutRight: Math.max(0, -gazeX),
+                eyeLookUpLeft: Math.max(0, gazeY),
+                eyeLookUpRight: Math.max(0, gazeY),
+                eyeLookDownLeft: Math.max(0, -gazeY),
+                eyeLookDownRight: Math.max(0, -gazeY),
+                browInnerUp: Math.max(0, brows),
+                browDownLeft: Math.max(0, -brows),
+                browDownRight: Math.max(0, -brows),
+                browOuterUpLeft: Math.max(0, brows * 0.7),
+                browOuterUpRight: Math.max(0, brows * 0.7),
+            };
+
+            currentServoTargets = mapper.mapARKitToServos(manualARKit);
+        }
+
+        ['smile', 'frown', 'jaw', 'wide', 'lipup', 'tongue', 'blink', 'gazex', 'gazey', 'brows'].forEach(id => {
+            document.getElementById(`slider-${id}`).oninput = updateManualSliders;
+        });
+
+        // 7. Camera Preset Buttons
+        document.getElementById('cam-front').onclick = () => {
+            camera.position.set(0.0, -0.02, -0.52);
+            controls.target.set(0.0, -0.02, -0.05);
+        };
+        document.getElementById('cam-three-quarters').onclick = () => {
+            camera.position.set(0.35, 0.12, -0.45);
+            controls.target.set(0.0, -0.02, -0.05);
+        };
+        document.getElementById('cam-profile').onclick = () => {
+            camera.position.set(0.55, -0.02, -0.05);
+            controls.target.set(0.0, -0.02, -0.05);
+        };
+        document.getElementById('cam-mouth').onclick = () => {
+            camera.position.set(0.0, -0.07, -0.22);
+            controls.target.set(0.0, -0.07, -0.06);
+        };
+        document.getElementById('cam-eyes').onclick = () => {
+            camera.position.set(0.0, 0.03, -0.22);
+            controls.target.set(0.0, 0.03, -0.07);
+        };
+
+        // Wireframe toggle
+        const btnWireframe = document.getElementById('btn-wireframe');
+        btnWireframe.onclick = () => {
+            isWireframe = !isWireframe;
+            btnWireframe.textContent = `Wireframe: ${isWireframe ? 'On' : 'Off'}`;
+            if (headModel) {
+                headModel.traverse((node) => {
+                    if (node.isMesh && node.material) {
+                        node.material.wireframe = isWireframe;
+                    }
+                });
+            }
+        };
+
+        // 8. Main Render Loop
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            // Apply physical slew-rate limiter
+            const smoothedServos = mapper.update(currentServoTargets, dt);
+
+            // Apply CAD Linkage Kinematics
+            if (kinematics) {
+                kinematics.applyServoAngles(smoothedServos);
+            }
+
+            // Update UI telemetry & detect physical clipping/saturation
+            let anyClamped = false;
+            for (const [key, val] of Object.entries(smoothedServos)) {
+                const el = servoRowElements[key];
+                if (el) {
+                    const cfg = SERVO_CONFIG[key];
+                    const minA = Math.min(cfg.min, cfg.max);
+                    const maxA = Math.max(cfg.min, cfg.max);
+                    const pct = Math.max(0, Math.min(100, ((val - minA) / (maxA - minA)) * 100));
+                    el.bar.style.width = `${pct}%`;
+                    el.val.textContent = `${Math.round(val)}°`;
+
+                    // Check if actuator is hitting physical limits
+                    const isClamped = (val <= minA + 1.0) || (val >= maxA - 1.0);
+                    if (isClamped) {
+                        el.row.classList.add('clamped');
+                        el.bar.classList.add('clamped');
+                        anyClamped = true;
+                    } else {
+                        el.row.classList.remove('clamped');
+                        el.bar.classList.remove('clamped');
+                    }
+                }
+            }
+
+            saturationBanner.style.display = anyClamped ? 'block' : 'none';
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

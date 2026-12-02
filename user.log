@@ -1,0 +1,16 @@
+[2026-11-11T19:59:57-05:00] We are working on a pipeline using qwen omni modal and audio2expression to generate the arkit52 to drive the cogley robot head, we would like a virtual version of this head running in webgl or webgpu with javascropt libraries like threejs, babylon etc. This would greatly help in testing our pipeline. It feeels like we would need to have a physics engine to simulate the mechanism described in the model, how feasible would this be?
+[2026-11-11T20:09:30-05:00] I would like you to automate this as much as possible including using blender bpy (or a mcp for blender?) the project should be modular with a websocket API to best test the mapping, we can use mediapipe as a seperate html to send the arkit52 to the virtual head html
+[2026-11-11T20:31:47-05:00] smile and frown do not seem to be functioning, I think a subset of possible expressions with existing servos is here (eye gaze for example) can we be as exhaustive as possible? All existing controlable items seem to be lifted (translated) off of the model.
+[2026-11-11T20:53:39-05:00] While I understand that simulating all the gears in the model using phyiscs engine would be overkill, I am worried we have taken liberty with the amount of freedom of the controllable meshes making the simulation unhelpful
+[2026-11-11T21:06:48-05:00] What raises my concern is that the simulation shows meshes intersecting the screws that attach them during expressions making me doubt this could be an accuate simulation
+[2026-11-11T21:22:00-05:00] The original request was to make a virtual model of the robot head using a physics engine to mimic the gears that are driven my servos, this less direct interpreted method is showing major clipping errors with meshes, is  mimicing the gears impossible?
+[2026-11-16T01:38:41-05:00] please continue
+[2026-11-16T01:53:30-05:00] Pleae proceed with your Recommended Next Step
+[2026-11-21T19:16:02-05:00] In the glb Horn_Lid_BR does not align with either Lever_Lid_TL nor the servo gear in static head, is it that way in the source files?
+[2026-11-21T19:27:16-05:00] Yes please
+[2026-11-21T19:36:31-05:00] This is better but Horn_Lid_TR does not align with Lever_Lid_TR at their connection point
+[2026-11-21T19:58:23-05:00] This is no better, is it perhaps that Lever_Lid_TR or Horn_Lid_TL need to be rotated? For now I am focusing on an accuate alignment of all parts in the glb in blender, if this is not accuate the virtual_head.html will not be either
+[2026-12-02T11:55:14-05:00] please continue
+[2026-12-02T11:55:25-05:00] please continue
+[2026-12-02T11:56:58-05:00] please continue
+please continue
